@@ -9,11 +9,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-// Reemplaza con los datos internos de tu servicio MySQL en EasyPanel
-$host = getenv('DB_HOST') ?: 'mysql-wallet';
-$db   = getenv('DB_NAME') ?: 'wallet_app';
-$user = getenv('DB_USER') ?: 'root';
-$pass = getenv('DB_PASS') ?: 'TU_CONTRASEÑA_MYSQL';
+$host = 'nuevoproyecto_base_de_datos';
+$db   = 'Payoneer';
+$user = 'oefresca';
+$pass = 'Oefs18009147$';
 
 try {
     $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass);
@@ -23,7 +22,7 @@ try {
     http_response_code(500);
     echo json_encode([
         "success" => false,
-        "message" => "Error de conexión a la base de datos: " . $e->getMessage()
+        "message" => "Error de conexión: " . $e->getMessage()
     ]);
     exit();
 }
