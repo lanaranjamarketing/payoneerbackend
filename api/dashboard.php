@@ -8,10 +8,10 @@ $stmtWallets = $pdo->prepare("SELECT currency_code AS currency, FORMAT(balance, 
 $stmtWallets->execute(['uid' => $userId]);
 $wallets = $stmtWallets->fetchAll();
 
-// Calcular fondos totales en USD (para el demo toma el saldo USD principal)
+// Calcular fondos totales en USD
 $totalUsd = "0.00";
 foreach ($wallets as $w) {
-    if ($w['currency'] === 'USD') {
+    if (strtoupper($w['currency']) === 'USD') {
         $totalUsd = $w['balance'];
         break;
     }
@@ -42,8 +42,35 @@ foreach ($rawTx as $tx) {
     ];
 }
 
+// 3. Consultar tarjetas y límites desde la base de datos
+$cards = [];
+try {
+    $stmtCards = $pdo->prepare("SELECT id, last_four, expiry_date, cvv, card_type, status, currency_code, monthly_limit, daily_limit, is_dark_card FROM cards WHERE user_id = :uid ORDER BY id ASC");
+    $stmtCards->execute(['uid' => $userId]);
+    $cardsRows = $stmtCards->fetchAll();
+
+    foreach ($cardsRows as $c) {
+        $cards[] = [
+            "id"            => (string)$c['id'],
+            "last_four"     => $c['last_four'],
+            "expiry_date"   => $c['expiry_date'],
+            "cvv"           => $c['cvv'],
+            "type"          => $c['card_type'],
+            "status"        => $c['status'],
+            "currency_code" => strtoupper($c['currency_code']),
+            "monthly_limit" => floatval($c['monthly_limit']),
+            "daily_limit"   => floatval($c['daily_limit']),
+            "is_dark_card"  => intval($c['is_dark_card']) === 1
+        ];
+    }
+} catch (Exception $e) {
+    // Si la tabla cards aún no existe en BD, se devuelve arreglo vacío para usar respaldo en Flutter
+    $cards = [];
+}
+
 echo json_encode([
-    "total_usd" => $totalUsd,
-    "wallets" => $wallets,
-    "transactions" => $transactions
+    "total_usd"    => $totalUsd,
+    "wallets"      => $wallets,
+    "transactions" => $transactions,
+    "cards"        => $cards
 ]);
